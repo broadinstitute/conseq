@@ -18,8 +18,8 @@ from typing import (
     Sequence,
 )
 from .types import PropsType, BindingsDict, Obj
-from .errors import ArtifactTypeMismatch
-from conseq.db import get_cursor, transaction
+from .errors import ArtifactTypeMismatch, ArtifactProducedTwice
+from conseq.db import get_cursor, transaction, utc_timestamp
 from conseq.timeit import timeblock
 from conseq.parser import TypeDefStmt
 import dataclasses
@@ -610,8 +610,8 @@ class ExecutionLog:
 
         c = get_cursor()
         c.execute(
-            "INSERT INTO execution (transform, status) VALUES (?, ?)",
-            [rule.transform, status],
+            "INSERT INTO execution (transform, status, start_time) VALUES (?, ?, ?)",
+            [rule.transform, status, utc_timestamp()],
         )
         exec_id = c.lastrowid
         for name, objs in rule.inputs:
@@ -748,10 +748,30 @@ class ExecutionLog:
             [xref, job_dir, exec_id],
         )
 
-    def record_completed(self, execution_id, new_status, outputs):
+    def get_other_producers(self, obj_id: int, execution_id: int) -> List[int]:
+        "The ids of executions other than execution_id which have the object as an output"
         c = get_cursor()
         c.execute(
-            "UPDATE execution SET status = ? WHERE id = ?", [new_status, execution_id]
+            "SELECT execution_id FROM execution_output WHERE obj_id = ? AND execution_id != ?",
+            [obj_id, execution_id],
+        )
+        return [x[0] for x in c.fetchall()]
+
+    def record_completed(
+        self, execution_id, new_status, outputs, allow_shared_outputs=False
+    ):
+        for x in outputs:
+            other_producers = self.get_other_producers(x.id, execution_id)
+            if len(other_producers) > 0:
+                msg = f"Execution {execution_id} produced artifact {x.id} ({x.props}), which was already produced by execution(s) {other_producers}"
+                if not allow_shared_outputs:
+                    raise ArtifactProducedTwice(msg)
+                log.warning("%s", msg)
+
+        c = get_cursor()
+        c.execute(
+            "UPDATE execution SET status = ?, end_time = ? WHERE id = ?",
+            [new_status, utc_timestamp(), execution_id],
         )
         for x in outputs:
             obj_id = self._make_copy_get_id(x)
@@ -1204,13 +1224,29 @@ class Jobs:
             self.rule_set.completed_execution(exec_id, RE_STATUS_FAILED)
             self.log.record_completed(exec_id, STATUS_FAILED, [])
 
-    def _record_completed(self, execution_id, new_status, interned_outputs):
-        self.log.record_completed(execution_id, new_status, interned_outputs)
+    def _record_completed(
+        self, execution_id, new_status, interned_outputs, allow_shared_outputs=False
+    ):
+        self.log.record_completed(
+            execution_id, new_status, interned_outputs, allow_shared_outputs
+        )
         return self.rule_set.completed_execution(execution_id, new_status)
 
     def record_completed(
-        self, timestamp, execution_id, new_status, outputs: List[Dict[str, Any]]
+        self,
+        timestamp,
+        execution_id,
+        new_status,
+        outputs: List[Dict[str, Any]],
+        allow_shared_outputs: bool = False,
     ):
+        """Records that an execution finished.
+
+        An artifact can only come from one execution, so if one of the outputs is an artifact
+        which another execution already produced, this raises ArtifactProducedTwice. (Callers
+        are expected to have checked for that already. allow_shared_outputs=True only logs a
+        warning, for the default sequencer which still tolerates it for rules with "all" inputs.)
+        """
         assert isinstance(outputs, list)
 
         with transaction(self.db):
@@ -1232,7 +1268,9 @@ class Jobs:
                 assert len(output.keys()) > 0
                 obj_id = self.add_obj(space, timestamp, output)
                 interned_outputs.append(self.objects.get(obj_id))
-            return self._record_completed(execution_id, new_status, interned_outputs)
+            return self._record_completed(
+                execution_id, new_status, interned_outputs, allow_shared_outputs
+            )
 
     def update_exec_xref(self, exec_id, xref, job_dir):
         with transaction(self.db):
@@ -1269,6 +1307,16 @@ class Jobs:
 
             outputs_json = exec_stmt.outputs
             interned_outputs = [resolve_obj(o) for o in outputs_json]
+            for output in interned_outputs:
+                other_producers = self.log.get_other_producers(output.id, -1)
+                if len(other_producers) > 0:
+                    log.warning(
+                        "Skipping remembering execution of %s, because its output %s was already produced by execution(s) %s",
+                        transform,
+                        output.props,
+                        other_producers,
+                    )
+                    return
 
             rule_id = self.rule_set.add_rule(space, inputs, transform)
             execution_id = self.record_started(rule_id)

@@ -7,6 +7,12 @@ import sqlite3
 import threading
 from sqlite3 import Connection, Cursor
 from typing import Iterable, Iterator
+from datetime import datetime, timezone
+
+
+def utc_timestamp() -> str:
+    """The current time in UTC, as RFC 3339 with a Z suffix (eg: 2026-11-24T01:00:00.250000Z)"""
+    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%fZ")
 
 
 def prepare_db_connection(filename: str):
@@ -23,14 +29,14 @@ def prepare_db_connection(filename: str):
                 "create table rule (id INTEGER PRIMARY KEY AUTOINCREMENT, transform STRING, key STRING)",
                 "create table cur_obj (id INTEGER PRIMARY KEY AUTOINCREMENT, space string, timestamp STRING, json STRING)",
                 "create table past_obj (id INTEGER PRIMARY KEY AUTOINCREMENT, space string, timestamp STRING, json STRING)",
-                "create table execution (id INTEGER PRIMARY KEY AUTOINCREMENT, transform STRING, status STRING, execution_xref STRING, job_dir STRING)",
+                "create table execution (id INTEGER PRIMARY KEY AUTOINCREMENT, transform STRING, status STRING, execution_xref STRING, job_dir STRING, start_time STRING, end_time STRING)",
                 "create table execution_input (id INTEGER PRIMARY KEY AUTOINCREMENT, execution_id INTEGER, name STRING, obj_id INTEGER, is_list INTEGER)",
                 "create table execution_output (id INTEGER PRIMARY KEY AUTOINCREMENT, execution_id INTEGER, obj_id INTEGER)",
                 "create table rule_execution (id INTEGER PRIMARY KEY AUTOINCREMENT, space STRING, transform STRING, key STRING, state STRING, execution_id integer,"
                 "FOREIGN KEY(execution_id) REFERENCES execution(id))",
                 "create table rule_execution_input (id INTEGER PRIMARY KEY AUTOINCREMENT, rule_execution_id INTEGER, name STRING, obj_id INTEGER, is_list INTEGER)",
                 "create table settings (schema_version integer, default_space string)",
-                "insert into settings (schema_version, default_space) values (3, 'public')",
+                "insert into settings (schema_version, default_space) values (4, 'public')",
                 "create table space (name string, parent string)",
                 "insert into space (name) values ('public')",
                 "create table rule_snapshot (transform STRING PRIMARY KEY, definition string)",
@@ -67,6 +73,19 @@ def prepare_db_connection(filename: str):
                 [
                     "update settings set schema_version = 3",
                     "create table type_def (name string primary key, definition_json string)",
+                ]
+            )
+        if schema_version < 4:
+            # when each execution started and ended (UTC, RFC 3339). We don't know this for
+            # executions recorded before this version, so they get the time of the migration.
+            now = utc_timestamp()
+            stmts.extend(
+                [
+                    "update settings set schema_version = 4",
+                    "alter table execution add column start_time STRING",
+                    "alter table execution add column end_time STRING",
+                    f"update execution set start_time = '{now}'",
+                    f"update execution set end_time = '{now}' where status != 'started'",
                 ]
             )
 
