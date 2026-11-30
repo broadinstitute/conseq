@@ -226,8 +226,8 @@ def _eval_stmts(statements: List[Any], context: EvalContext):
                 message = f"rule {dec.name} has neither an outputs section nor an output_types section"
                 if use_blocking_sequencer():
                     raise MissingOutputDeclaration(
-                        f"{message}. Every rule has to say what it produces when "
-                        f"{SEQUENCER_ENV_VAR}=blockers. Use `outputs: none` if it doesn't produce anything"
+                        f"{message}. Every rule has to say what it produces, unless "
+                        f"{SEQUENCER_ENV_VAR}=legacy is set. Use `outputs: none` if it doesn't produce anything"
                     )
                 log.warning(message)
             rules.set_rule(dec.name, dec)

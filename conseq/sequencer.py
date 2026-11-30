@@ -244,30 +244,34 @@ class BlockingSequencer(Sequencer):
 SEQUENCER_ENV_VAR = "CONSEQ_SEQ"
 
 
-def use_blocking_sequencer() -> bool:
-    """True if CONSEQ_SEQ=blockers is set.
+def _env_choice() -> str:
+    return (os.environ.get(SEQUENCER_ENV_VAR) or "").strip()
 
-    That setting selects the BlockingSequencer, and it also means that every rule is required to
-    declare what it produces (with `outputs` or `output_types`), because the BlockingSequencer
-    needs that to know which rules feed which.
+
+def use_blocking_sequencer() -> bool:
+    """True unless CONSEQ_SEQ=legacy is set.
+
+    The BlockingSequencer is the default. It also means that every rule is required to declare what
+    it produces (with `outputs` or `output_types`), because the BlockingSequencer needs that to know
+    which rules feed which. CONSEQ_SEQ=legacy selects the SimpleSequencer, which doesn't.
     """
-    return os.environ.get(SEQUENCER_ENV_VAR) == "blockers"
+    return _env_choice() != "legacy"
 
 
 def create_sequencer(rules: list[Rule]) -> Sequencer:
-    """Creates the sequencer to use. SimpleSequencer unless CONSEQ_SEQ=blockers is set."""
-    choice = os.environ.get(SEQUENCER_ENV_VAR)
-    if use_blocking_sequencer():
+    """Creates the sequencer to use. BlockingSequencer unless CONSEQ_SEQ=legacy is set."""
+    choice = _env_choice()
+    if choice not in ("", "blockers", "legacy"):
         log.warning(
-            "%s=blockers is set. Using the experimental BlockingSequencer",
-            SEQUENCER_ENV_VAR,
-        )
-        return BlockingSequencer(rules)
-
-    if choice:
-        log.warning(
-            "Unrecognized value %r for %s, using the default sequencer",
+            "Unrecognized value %r for %s (expected blockers or legacy), using blockers",
             choice,
             SEQUENCER_ENV_VAR,
         )
+    if use_blocking_sequencer():
+        log.info(
+            "Using the BlockingSequencer. (Set %s=legacy to opt out)", SEQUENCER_ENV_VAR
+        )
+        return BlockingSequencer(rules)
+
+    log.warning("%s=legacy is set. Using the legacy SimpleSequencer", SEQUENCER_ENV_VAR)
     return SimpleSequencer(rules)

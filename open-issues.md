@@ -7,7 +7,7 @@ problem, what has and hasn't been verified, and the options for fixing it.
 
 ### Status
 
-**Mostly fixed, in `CONSEQ_SEQ=blockers` mode only.** On startup, while conseq removes stale
+**Mostly fixed, in the default (blockers) mode. Not in `CONSEQ_SEQ=legacy` mode.** On startup, while conseq removes stale
 artifacts, it now also removes the outputs (and everything derived from them) of every rule with an
 `all` input, if either of these is true:
 
@@ -27,7 +27,7 @@ Still open:
 
 1. **Existing databases.** Orphans which were already left behind have no lineage, so nothing
    finds them. This change only prevents new ones.
-2. **Default mode is unchanged.** Without `CONSEQ_SEQ=blockers` nothing is removed, and the problem
+2. **Legacy mode is unchanged.** With `CONSEQ_SEQ=legacy` nothing is removed, and the problem
    described below still happens.
 3. **Changes which don't go through startup.** Only new `add-if-missing` artifacts and new rules are
    checked. Other ways an `all` rule's input list could change between runs (for example artifacts changed
@@ -112,7 +112,7 @@ behind.
 
 ### What was checked
 
-All of this was run, using the `CONSEQ_SEQ=blockers` scheduler mode (see "Relation to the scheduler
+All of this was run, using the blockers scheduler mode (now the default; see "Relation to the scheduler
 work" below):
 
 - Both artifacts exist after run 2.
@@ -208,8 +208,8 @@ the exceptions (especially xref rewrites) make "no producer" an unreliable signa
 
 ### Relation to the scheduler work
 
-This was found while working on how rules with `all` inputs are scheduled. A new scheduler (enabled
-with the environment variable `CONSEQ_SEQ=blockers`) makes a rule with an `all` input wait until every rule
+This was found while working on how rules with `all` inputs are scheduled. A new scheduler (the default;
+`CONSEQ_SEQ=legacy` opts out) makes a rule with an `all` input wait until every rule
 that could feed it has finished, so it no longer runs on partial input sets within a single run.
 That removes the main way this happens _within one run_, but not the case here, where inputs change
 _between_ runs. The scheduler work did not cause this behavior and doesn't fix it.

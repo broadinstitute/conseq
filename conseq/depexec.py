@@ -1241,7 +1241,7 @@ def reconcile_db(
     rules: Optional[Rules] = None,
 ) -> None:
     """
-    :param rules: the rules in the conseq file. If given, and CONSEQ_SEQ=blockers is set, rules with
+    :param rules: the rules in the conseq file. If given, and CONSEQ_SEQ=legacy is not set, rules with
        "all" inputs are invalidated (along with everything derived from their outputs) if new
        artifacts are going to be added, or new rules have been added to the file, which feed them
        directly or through other rules.

@@ -61,10 +61,14 @@ def _read(tmpdir, conseq_text):
     )
 
 
-def test_rule_with_no_outputs_or_output_types_is_an_error_with_blockers(
-    tmpdir, monkeypatch
+@pytest.mark.parametrize("seq", [None, "blockers"])
+def test_rule_with_no_outputs_or_output_types_is_an_error_by_default(
+    tmpdir, monkeypatch, seq
 ):
-    monkeypatch.setenv("CONSEQ_SEQ", "blockers")
+    if seq:
+        monkeypatch.setenv("CONSEQ_SEQ", seq)
+    else:
+        monkeypatch.delenv("CONSEQ_SEQ", raising=False)
     with pytest.raises(MissingOutputDeclaration, match="rule a "):
         _read(
             tmpdir,
@@ -75,10 +79,10 @@ def test_rule_with_no_outputs_or_output_types_is_an_error_with_blockers(
         )
 
 
-def test_rule_with_no_outputs_or_output_types_is_a_warning_by_default(
+def test_rule_with_no_outputs_or_output_types_is_a_warning_in_legacy_mode(
     tmpdir, monkeypatch, caplog
 ):
-    monkeypatch.delenv("CONSEQ_SEQ", raising=False)
+    monkeypatch.setenv("CONSEQ_SEQ", "legacy")
     with caplog.at_level(logging.WARNING, logger="conseq.config"):
         rules = _read(
             tmpdir,
@@ -91,7 +95,7 @@ def test_rule_with_no_outputs_or_output_types_is_a_warning_by_default(
     assert "rule a has neither" in caplog.text
 
 
-@pytest.mark.parametrize("seq", [None, "blockers"])
+@pytest.mark.parametrize("seq", [None, "blockers", "legacy"])
 def test_rules_which_declare_their_outputs_are_accepted(tmpdir, monkeypatch, seq):
     if seq:
         monkeypatch.setenv("CONSEQ_SEQ", seq)

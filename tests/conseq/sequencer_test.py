@@ -1,20 +1,38 @@
-from conseq.sequencer import BlockingSequencer, SimpleSequencer, create_sequencer
+from conseq.sequencer import (
+    BlockingSequencer,
+    SimpleSequencer,
+    create_sequencer,
+    use_blocking_sequencer,
+)
 
 
-def test_default_sequencer(monkeypatch):
+def test_default_sequencer_is_the_blocking_sequencer(monkeypatch):
     monkeypatch.delenv("CONSEQ_SEQ", raising=False)
-    assert type(create_sequencer([])) is SimpleSequencer
+    assert type(create_sequencer([])) is BlockingSequencer
+    assert use_blocking_sequencer()
 
 
-def test_blockers_sequencer_selected_by_env_var(monkeypatch, caplog):
+def test_empty_env_var_is_the_default(monkeypatch):
+    monkeypatch.setenv("CONSEQ_SEQ", "")
+    assert type(create_sequencer([])) is BlockingSequencer
+
+
+def test_blockers_sequencer_can_be_selected_explicitly(monkeypatch, caplog):
     monkeypatch.setenv("CONSEQ_SEQ", "blockers")
     assert type(create_sequencer([])) is BlockingSequencer
-    assert "BlockingSequencer" in caplog.text
+    assert "unrecognized" not in caplog.text.lower()
 
 
-def test_unrecognized_env_var_falls_back_to_default(monkeypatch, caplog):
-    monkeypatch.setenv("CONSEQ_SEQ", "bogus")
+def test_legacy_env_var_selects_the_simple_sequencer(monkeypatch, caplog):
+    monkeypatch.setenv("CONSEQ_SEQ", "legacy")
     assert type(create_sequencer([])) is SimpleSequencer
+    assert not use_blocking_sequencer()
+    assert "legacy" in caplog.text
+
+
+def test_unrecognized_env_var_falls_back_to_the_default(monkeypatch, caplog):
+    monkeypatch.setenv("CONSEQ_SEQ", "bogus")
+    assert type(create_sequencer([])) is BlockingSequencer
     assert "bogus" in caplog.text
 
 
