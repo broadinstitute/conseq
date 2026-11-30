@@ -256,7 +256,12 @@ class ExecReportWriter:
             log.warning("Could not compute the plan for %s", self.path, exc_info=True)
             self.plan = []
 
-    def write(self, force: bool = False) -> None:
+    def write(self, force: bool = False, raise_errors: bool = False) -> None:
+        """Writes the report if min_interval has passed (or `force`).
+
+        Errors are logged, not raised, unless `raise_errors` is set, because in the run loop
+        the report is only for monitoring.
+        """
         now = time.monotonic()
         if (
             not force
@@ -271,5 +276,7 @@ class ExecReportWriter:
             )
             write_atomically(self.path, json.dumps(report))
         except Exception:
+            if raise_errors:
+                raise
             # the report is for monitoring. Never let it stop the run.
             log.warning("Could not write %s", self.path, exc_info=True)

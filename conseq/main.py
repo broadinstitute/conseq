@@ -396,6 +396,27 @@ def add_report(sub):
     parser.set_defaults(func=report)
 
 
+def add_write_report(sub):
+    def write_report(args):
+        overrides = {}
+        if args.overrides is not None:
+            overrides.update(args.overrides)
+        path = commands.write_report(
+            args.dir, args.file, _get_config_file_path(args), overrides
+        )
+        print(f"Wrote {path}")
+
+    parser = sub.add_parser(
+        "write-report",
+        help="Write exec-report.json to the state directory, as `run` does while it's running, without running anything",
+    )
+    parser.add_argument("file", metavar="FILE", help="the input file to parse")
+    parser.add_argument(
+        "--define", "-D", action="append", type=_parse_define, dest="overrides"
+    )
+    parser.set_defaults(func=write_report)
+
+
 def add_export(sub):
     def export(args):
         if args.exclude_patterns:
@@ -552,6 +573,7 @@ def main(args=None):
     add_version(sub)
     add_export(sub)
     add_report(sub)
+    add_write_report(sub)
     add_downstream(sub)
     add_stage(sub)
 

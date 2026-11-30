@@ -85,6 +85,38 @@ def test_report_written_in_blockers_mode(tmpdir, monkeypatch):
     assert plan["broken"]["after"] == ["use"]
 
 
+def test_write_report_command_matches_the_run_loop(tmpdir, monkeypatch):
+    from conseq import commands
+
+    monkeypatch.setenv("CONSEQ_SEQ", "blockers")
+    run_conseq(tmpdir, PIPELINE)
+    from_run = read_report(tmpdir)
+    os.remove(os.path.join(str(tmpdir), "state", REPORT_FILENAME))
+
+    # an explicit request, so it doesn't need blockers mode
+    monkeypatch.delenv("CONSEQ_SEQ")
+    path = commands.write_report(
+        str(tmpdir) + "/state", str(tmpdir) + "/t.conseq", None
+    )
+    assert path == os.path.join(str(tmpdir), "state", REPORT_FILENAME)
+    from_command = read_report(tmpdir)
+    assert_valid(from_command)
+    assert not os.path.exists(path + ".tmp")
+
+    from_run.pop("generated_at")
+    from_command.pop("generated_at")
+    assert from_command == from_run
+
+
+def test_write_report_command_needs_a_state_db(tmpdir):
+    from conseq import commands
+
+    with open(str(tmpdir.join("t.conseq")), "wt") as fd:
+        fd.write(PIPELINE)
+    with pytest.raises(Exception, match="No state DB"):
+        commands.write_report(str(tmpdir) + "/state", str(tmpdir) + "/t.conseq", None)
+
+
 def test_no_report_without_blockers_mode(tmpdir, monkeypatch):
     monkeypatch.delenv("CONSEQ_SEQ", raising=False)
     run_conseq(tmpdir, PIPELINE)
