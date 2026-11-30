@@ -93,8 +93,8 @@ def test_write_report_command_matches_the_run_loop(tmpdir, monkeypatch):
     from_run = read_report(tmpdir)
     os.remove(os.path.join(str(tmpdir), "state", REPORT_FILENAME))
 
-    # an explicit request, so it doesn't need blockers mode
-    monkeypatch.delenv("CONSEQ_SEQ")
+    # an explicit request, so it doesn't depend on the mode
+    monkeypatch.setenv("CONSEQ_SEQ", "legacy")
     path = commands.write_report(
         str(tmpdir) + "/state", str(tmpdir) + "/t.conseq", None
     )
@@ -117,8 +117,15 @@ def test_write_report_command_needs_a_state_db(tmpdir):
         commands.write_report(str(tmpdir) + "/state", str(tmpdir) + "/t.conseq", None)
 
 
-def test_no_report_without_blockers_mode(tmpdir, monkeypatch):
+def test_report_written_by_default(tmpdir, monkeypatch):
     monkeypatch.delenv("CONSEQ_SEQ", raising=False)
+    run_conseq(tmpdir, PIPELINE)
+    assert_valid(read_report(tmpdir))
+
+
+def test_no_report_in_legacy_mode(tmpdir, monkeypatch):
+    # the plan comes from the dependency graph that only the blockers sequencer uses
+    monkeypatch.setenv("CONSEQ_SEQ", "legacy")
     run_conseq(tmpdir, PIPELINE)
     assert not os.path.exists(os.path.join(str(tmpdir), "state", REPORT_FILENAME))
 
