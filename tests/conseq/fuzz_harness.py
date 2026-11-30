@@ -90,7 +90,7 @@ def expected_state(p: Pipeline) -> State:
     """What the pipeline should produce, regardless of the order things run in.
 
     Evaluates level by level, so every rule sees the complete set of artifacts from lower levels.
-    (This is the intended semantics of "all" inputs, which is what runs with CONSEQ_SEQ=blockers.)
+    (This is the intended semantics of "all" inputs, which is what the default blockers mode runs.)
     """
     by_level: Dict[int, List[str]] = collections.defaultdict(list)
     for v in p.initial_values:

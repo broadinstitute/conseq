@@ -221,11 +221,11 @@ def test_rule_with_all_input_executes_when_nothing_matches(tmpdir, monkeypatch):
     assert outputs[0].props["count"] == "0"
 
 
-def test_rule_with_all_input_is_not_created_when_nothing_matches_by_default(
+def test_rule_with_all_input_is_not_created_when_nothing_matches_in_legacy_mode(
     tmpdir, monkeypatch
 ):
-    # without CONSEQ_SEQ=blockers, this behaves as it always did
-    monkeypatch.delenv("CONSEQ_SEQ", raising=False)
+    # with CONSEQ_SEQ=legacy, this behaves as it always did
+    monkeypatch.setenv("CONSEQ_SEQ", "legacy")
     j = run_conseq(tmpdir, EMPTY_ALL_RULE)
     assert j.get_all_executions() == []
 
@@ -847,9 +847,9 @@ WRONG_TYPE_RULE = """
             """
 
 
-def test_artifact_mismatches_output_types(tmpdir, monkeypatch):
-    # by default, the wrong number of outputs of a type stops the run
-    monkeypatch.delenv("CONSEQ_SEQ", raising=False)
+def test_artifact_mismatches_output_types_in_legacy_mode(tmpdir, monkeypatch):
+    # in legacy mode, the wrong number of outputs of a type stops the run
+    monkeypatch.setenv("CONSEQ_SEQ", "legacy")
     with pytest.raises(ArtifactTypeMismatch):
         run_conseq(tmpdir, WRONG_TYPE_RULE)
 
@@ -1044,11 +1044,11 @@ def test_output_with_a_type_not_in_output_types_fails_with_blockers(
     assert [o.props["count"] for o in j.find_objs("public", {"type": "c"})] == ["0"]
 
 
-def test_output_with_a_type_not_in_output_types_is_accepted_by_default(
+def test_output_with_a_type_not_in_output_types_is_accepted_in_legacy_mode(
     tmpdir, monkeypatch
 ):
     # the way things always worked: this logs a warning but the artifacts are published
-    monkeypatch.delenv("CONSEQ_SEQ", raising=False)
+    monkeypatch.setenv("CONSEQ_SEQ", "legacy")
     j = run_conseq(tmpdir, UNDECLARED_TYPE_RULES)
 
     assert len(j.find_objs("public", {"type": "x"})) == 2
@@ -1162,10 +1162,10 @@ def test_new_artifact_which_only_feeds_a_foreach_rule_doesnt_invalidate_the_all_
     assert _values(j, "e", "n") == ["1"]
 
 
-def test_old_outputs_are_not_removed_without_blockers(tmpdir, monkeypatch):
-    # This is how it has always worked, and it's why the old output is left behind. (It stays
-    # that way unless CONSEQ_SEQ=blockers is set)
-    monkeypatch.delenv("CONSEQ_SEQ", raising=False)
+def test_old_outputs_are_not_removed_in_legacy_mode(tmpdir, monkeypatch):
+    # This is how it has always worked, and it's why the old output is left behind. (Only
+    # CONSEQ_SEQ=legacy keeps it that way)
+    monkeypatch.setenv("CONSEQ_SEQ", "legacy")
     run_conseq(tmpdir, _a_feeds_b_feeds_c(1))
     j = run_conseq(tmpdir, _a_feeds_b_feeds_c(2), assert_clean=False)
     assert _values(j, "c", "count") == ["1", "2"]

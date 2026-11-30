@@ -31,7 +31,7 @@ MAX_EXPECTED_EXECUTIONS = 40
 # set FUZZ_EXAMPLES to run more (or fewer) generated cases
 @pytest.fixture(autouse=True)
 def use_blocking_sequencer(monkeypatch):
-    # the expected results assume the semantics of CONSEQ_SEQ=blockers: rules with an "all" input
+    # the expected results assume the semantics of the blockers mode (the default, but be explicit): rules with an "all" input
     # run once everything upstream has finished, even if nothing matched
     monkeypatch.setenv("CONSEQ_SEQ", "blockers")
 

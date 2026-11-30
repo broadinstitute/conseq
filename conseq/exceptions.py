@@ -1,5 +1,5 @@
 _CYCLE_EXPLANATION = """
-This check is done when CONSEQ_SEQ=blockers is set. Conseq works out which rules feed which others
+This check is done unless CONSEQ_SEQ=legacy is set. Conseq works out which rules feed which others
 from what each rule declares it produces (`outputs` or `output_types`) and what its inputs
 match, without running anything. So this is a *possible* cycle, and it may not be a real one. The
 analysis is deliberately cautious, and assumes the worst when it can't tell:
@@ -10,7 +10,7 @@ analysis is deliberately cautious, and assumes the worst when it can't tell:
 If the cycle is a real one, the rules would keep feeding each other and never finish. If it's not,
 make the property which causes the match a fixed value in the rule's `outputs` (or in the input
 constraint) so that the rule's output can't be mistaken for its own input. (A rule can't be told to ignore
-a possible cycle. Unset CONSEQ_SEQ to run without this check.)"""
+a possible cycle. Set CONSEQ_SEQ=legacy to run without this check.)"""
 
 
 class CycleDetected(Exception):
