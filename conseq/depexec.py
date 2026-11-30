@@ -54,6 +54,7 @@ from .parser import RegEx
 from .timeline import TimelineLog
 from .types import PropsType
 from .execution_report import write_execution_report, Failure
+from .exec_report import ExecReportWriter
 
 log = logging.getLogger(__name__)
 
@@ -636,10 +637,22 @@ def main_loop(
     maxstart: None,
     use_cached_results: bool,
     properties_to_add,
+    depfile: Optional[str] = None,
 ):
     from conseq.exec_client import create_publish_exec_client
 
     execution_report_path = os.path.join(state_dir, "execution_report.html")
+
+    # <state_dir>/exec-report.json, for the Pipeline Explorer UI. Only in blockers mode,
+    # because its plan comes from the dependency graph the BlockingSequencer uses.
+    exec_report_writer = None
+    if use_blocking_sequencer():
+        exec_report_writer = ExecReportWriter(
+            j,
+            rules,
+            state_dir,
+            pipeline_name=os.path.basename(depfile) if depfile else None,
+        )
 
     _client_for_publishing = Lazy(lambda: create_publish_exec_client(rules.get_vars()))
 
@@ -746,6 +759,10 @@ def main_loop(
                     break
 
             pending_jobs = get_pending()
+
+            if exec_report_writer is not None:
+                # throttled, so this only rewrites it every so often
+                exec_report_writer.write()
 
             summary = get_execution_summary(executing)
 
@@ -909,15 +926,13 @@ def main_loop(
                 if completion is not None:
                     # sanity check that this execution didn't result in an artifact which already existed
                     rule = rules.get_rule(e.transform)
-                    if not rule.has_for_all_input():
-                        # only do this check if no inputs are marked as "for all"
-                        # because we can have cases where a new artifact appears and we _do_ want
-                        # to re-run the rule and clobber the output of the previous run.
-                        # If we wanted to be very conservative, we could handle for-all by
-                        # looking up which rule created the previous artifact and confirm that it was
-                        # from a rule with the same inputs, only verifying the "all" parameters have
-                        # changed. However, just ignoring clobbers from rules with "for all" is a cheap
-                        # approximation.
+                    # An artifact can only come from one execution. With the default sequencer,
+                    # rules with "all" inputs are exempt, because a new artifact can appear and we
+                    # _do_ want to re-run the rule and clobber the output of the previous run.
+                    # With the blocking sequencer, the old outputs of such a rule are removed
+                    # before it's rerun (see the reconciliation at startup), so there are no
+                    # exceptions.
+                    if not rule.has_for_all_input() or use_blocking_sequencer():
                         _failures = []
                         for artifact in completion:
                             if j.get_existing_id(None, artifact) is not None:
@@ -953,7 +968,11 @@ def main_loop(
                         )
 
                     job_id = j.record_completed(
-                        timestamp, e.id, dep.STATUS_COMPLETED, amended_outputs
+                        timestamp,
+                        e.id,
+                        dep.STATUS_COMPLETED,
+                        amended_outputs,
+                        allow_shared_outputs=not use_blocking_sequencer(),
                     )
                     assert isinstance(job_id, int)
                     debug_log.log_completed(job_id, dep.STATUS_COMPLETED, completion)
@@ -969,6 +988,10 @@ def main_loop(
 
     if len(executing) > 0:
         ui.ask_user_to_cancel(j, executing)
+
+    if exec_report_writer is not None:
+        # always leave the final state on disk
+        exec_report_writer.write(force=True)
 
     log.info("%d jobs successfully executed", success_count)
     if len(failures) > 0:
@@ -1451,6 +1474,7 @@ def main(
             maxstart,
             use_cached_results,
             properties_to_add=properties_to_add,
+            depfile=depfile,
         )
     except FatalUserError as e:
         print("Error: {}".format(e))

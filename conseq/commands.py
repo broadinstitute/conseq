@@ -37,6 +37,34 @@ def print_rules(state_dir, depfile, config_file, mode, rule_name):
         print(name)
 
 
+def write_report(state_dir, depfile, config_file, overrides=None):
+    """Writes <state_dir>/exec-report.json from the current contents of the state DB, as the
+    run loop does. Doesn't change the state DB, or run anything. Returns the path written.
+
+    Unlike in `run`, this doesn't require CONSEQ_SEQ=blockers, because it's an explicit request.
+    """
+    from conseq.exec_report import ExecReportWriter
+
+    db_path = os.path.join(state_dir, "db.sqlite3")
+    if not os.path.exists(db_path):
+        raise Exception(
+            f"No state DB at {db_path}. Run `conseq run` first, or use --dir to name the state directory."
+        )
+    j = dep.open_job_db(db_path)
+    rules = read_rules(
+        state_dir,
+        depfile,
+        config_file,
+        create_jinja2_env(),
+        initial_config=overrides or {},
+    )
+    writer = ExecReportWriter(
+        j, rules, state_dir, pipeline_name=os.path.basename(depfile)
+    )
+    writer.write(force=True, raise_errors=True)
+    return writer.path
+
+
 def print_history(state_dir):
     j = dep.open_job_db(os.path.join(state_dir, "db.sqlite3"))
     for exec_ in j.get_all_executions():
