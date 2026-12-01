@@ -362,7 +362,7 @@ def push_str_to_cas(remote, content, filename="<unknown>"):
 
     remote_name = "CAS/{}".format(hash)
     if remote.exists(remote_name):
-        log.info(
+        log.debug(
             "Skipping upload of %s because %s already exists", filename, remote_name
         )
     else:
@@ -381,7 +381,7 @@ def push_to_cas(
         hash = calc_hash(local_filename)
         remote_name = "CAS/{}".format(hash)
         if remote.exists(remote_name):
-            log.info(
+            log.debug(
                 "Skipping upload of %s because %s already exists", filename, remote_name
             )
         else:
