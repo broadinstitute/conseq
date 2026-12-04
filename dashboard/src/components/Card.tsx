@@ -1,6 +1,8 @@
+import { useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import type { Resolver } from "../report/fileUrl";
-import { FileGlyph, FolderGlyph } from "./icons";
+import { EyeGlyph, FileGlyph, FolderGlyph } from "./icons";
+import { TextViewer } from "./TextViewer";
 
 export function Check({ on, mixed = false }: { on: boolean; mixed?: boolean }) {
   return <span className={"check" + (on || mixed ? " check--on" : "")} />;
@@ -29,18 +31,59 @@ export function FileChip({
       <span>{name}</span>
     </>
   );
-  const tip = title ?? (href ? `Open ${path}` : path);
-  return href ? (
-    <a
-      className="filechip"
-      href={href}
-      target="_blank"
-      rel="noreferrer"
-      title={tip}
-    >
-      {inner}
-    </a>
-  ) : (
+  const [viewing, setViewing] = useState(false);
+  if (href && dir) {
+    // a directory: no download or text view, just open the server's listing
+    return (
+      <a
+        className="filechip"
+        href={href}
+        target="_blank"
+        rel="noreferrer"
+        title={title ?? `Open ${path}`}
+      >
+        {inner}
+      </a>
+    );
+  }
+  if (href) {
+    return (
+      <span className="filechip-group">
+        <a
+          className="filechip"
+          href={href}
+          target="_blank"
+          rel="noreferrer"
+          // browsers only honour `download` for same-origin URLs; others just open
+          download=""
+          title={title ?? `Download ${path}`}
+        >
+          {inner}
+        </a>
+        <button
+          type="button"
+          className="filechip-view"
+          title={`View ${name} as text`}
+          aria-label={`View ${name} as text`}
+          onClick={(e) => {
+            e.stopPropagation();
+            setViewing(true);
+          }}
+        >
+          <EyeGlyph />
+        </button>
+        {viewing && (
+          <TextViewer
+            url={href}
+            name={name}
+            onClose={() => setViewing(false)}
+          />
+        )}
+      </span>
+    );
+  }
+  const tip = title ?? path;
+  return (
     <span className="filechip" title={tip}>
       {inner}
     </span>

@@ -1,4 +1,4 @@
-# Pipeline explorer
+# Conseq dashboard
 
 A dashboard for the `exec-report.json` that conseq writes into its state directory while a run is in
 progress (format: [conseq-exec-report.md](../conseq-exec-report.md)). It polls the report and shows it

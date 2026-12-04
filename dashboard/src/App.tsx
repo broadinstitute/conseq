@@ -213,7 +213,7 @@ export function App() {
       <header className="header">
         <div className="brand">
           <Logo />
-          <span>Pipeline explorer</span>
+          <span>Conseq dashboard</span>
         </div>
         <nav className="tabs" aria-label="Views">
           {VIEWS.map((v) => (

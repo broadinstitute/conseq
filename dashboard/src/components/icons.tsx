@@ -75,6 +75,17 @@ export const FileGlyph = ({ size = 12 }: P) => (
     <path d="M7 1v2.5h2.5" />
   </svg>
 );
+export const EyeGlyph = ({ size = 12 }: P) => (
+  <svg
+    {...base(size, "0 0 12 12")}
+    stroke="currentColor"
+    strokeWidth="1.3"
+    style={{ flex: "none" }}
+  >
+    <path d="M0.8 6C2.2 3.4 4 2.2 6 2.2S9.8 3.4 11.2 6C9.8 8.6 8 9.8 6 9.8S2.2 8.6 0.8 6z" />
+    <circle cx="6" cy="6" r="1.7" />
+  </svg>
+);
 export const FolderGlyph = ({ size = 12 }: P) => (
   <svg
     {...base(size, "0 0 12 12")}

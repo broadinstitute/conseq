@@ -3,7 +3,7 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "description": "Pipeline Explorer: a dashboard for the conseq exec-report.json",
+  "description": "Conseq dashboard: a dashboard for the conseq exec-report.json",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",

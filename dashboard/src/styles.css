@@ -705,6 +705,127 @@ a.filechip:hover {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.filechip-group {
+  display: inline-flex;
+  align-items: stretch;
+  gap: 4px;
+  max-width: 100%;
+  min-width: 0;
+}
+.filechip-group .filechip {
+  min-width: 0;
+}
+.filechip-view {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  padding: 0 6px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+.filechip-view:hover {
+  background: var(--accent-bg);
+  color: var(--accent-ink);
+}
+
+/* plain-text file viewer */
+.viewer {
+  width: min(1000px, calc(100vw - 32px));
+  height: min(80vh, 900px);
+  max-width: none;
+  max-height: none;
+  padding: 0;
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.18);
+}
+.viewer[open] {
+  display: flex;
+  flex-direction: column;
+}
+.viewer::backdrop {
+  background: rgba(28, 28, 26, 0.35);
+}
+.viewer__head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px 10px 16px;
+  border-bottom: 1px solid var(--border);
+}
+.viewer__name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 600;
+}
+.viewer__meta {
+  flex: none;
+  color: var(--muted);
+  font-size: 12px;
+}
+.viewer__btn {
+  flex: none;
+  padding: 4px 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--accent-ink);
+  font-size: 12px;
+  text-decoration: none;
+}
+.viewer__btn:hover {
+  background: var(--accent-bg);
+}
+.viewer__close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+.viewer__close:hover {
+  background: var(--hover);
+  color: var(--ink);
+}
+.viewer__body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  background: var(--surface-2);
+}
+.viewer__text {
+  margin: 0;
+  padding: 12px 16px;
+  font-family: var(--mono);
+  font-size: 12px;
+  line-height: 1.5;
+  white-space: pre;
+  tab-size: 4;
+}
+.viewer__note {
+  margin: 0;
+  padding: 12px 16px;
+  color: var(--muted);
+}
+.viewer__note--error {
+  color: var(--danger);
+}
 .empty {
   padding: 48px 24px;
   text-align: center;
